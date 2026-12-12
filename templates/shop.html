@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MrGhostDev — Key Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #07080d;
+      color: #e5e7eb;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.10), transparent 34%),
+        linear-gradient(to bottom, #07080d, #0b0d14);
+    }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .cyber-card {
+      background: rgba(17, 20, 30, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 35px -10px rgba(0, 0, 0, 0.65);
+    }
+    .cyber-input {
+      background: rgba(9, 11, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .cyber-input:focus {
+      outline: none;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+    .glow-btn {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      box-shadow: 0 6px 20px -4px rgba(99, 102, 241, 0.5);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .glow-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .glow-btn:active { transform: translateY(0); }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="cyber-card w-full max-w-md rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+      <div class="absolute -top-20 -right-20 w-44 h-44 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="flex items-center gap-3.5 mb-6 relative">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500/30 to-purple-500/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
+          <i data-lucide="ghost" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight text-white">MrGhostDev</h1>
+            <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">Key Hub</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-0.5">Cổng nhận Key Script miễn phí</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#090b12] border border-white/10 mb-5">
+        <button type="button" id="auth-tab-login" class="py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">Đăng nhập</button>
+        <button type="button" id="auth-tab-register" class="py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition">Đăng ký</button>
+      </div>
+
+      <a href="/api/auth/discord" class="w-full mb-5 rounded-xl bg-[#5865F2] hover:brightness-110 text-white font-semibold py-2.5 text-sm flex items-center justify-center gap-2">
+        Đăng nhập bằng Discord
+      </a>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-username" class="block text-xs font-medium text-gray-300 mb-1.5">Tên đăng nhập</label>
+          <input id="login-username" type="text" required placeholder="Nhập username..."
+            class="cyber-input w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500" />
+        </div>
+        <div>
+          <label for="login-pass" class="block text-xs font-medium text-gray-300 mb-1.5">Mật khẩu</label>
+          <input id="login-pass" type="password" required placeholder="Nhập mật khẩu..."
+            class="cyber-input w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500" />
+          <p id="login-error" class="hidden text-xs text-rose-400 mt-1.5"></p>
+        </div>
+        <button type="submit" class="glow-btn w-full rounded-xl text-white font-semibold py-2.5 text-sm flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          Đăng nhập
+        </button>
+      </form>
+
+      <form id="register-form" class="hidden space-y-4">
+        <div>
+          <label for="reg-username" class="block text-xs font-medium text-gray-300 mb-1.5">Tên tài khoản mới</label>
+          <input id="reg-username" type="text" required placeholder="Từ 3–32 ký tự..."
+            class="cyber-input w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500" />
+        </div>
+        <div>
+          <label for="reg-discord" class="block text-xs font-medium text-gray-300 mb-1.5">Discord Tag (tùy chọn)</label>
+          <input id="reg-discord" type="text" placeholder="Ví dụ: username"
+            class="cyber-input w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500" />
+        </div>
+        <div>
+          <label for="reg-pass" class="block text-xs font-medium text-gray-300 mb-1.5">Mật khẩu</label>
+          <input id="reg-pass" type="password" required placeholder="Tối thiểu 6 ký tự..."
+            class="cyber-input w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500" />
+          <p id="reg-error" class="hidden text-xs text-rose-400 mt-1.5"></p>
+        </div>
+        <button type="submit" class="glow-btn w-full rounded-xl text-white font-semibold py-2.5 text-sm flex items-center justify-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          Đăng ký &amp; Vào lấy Key
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MEMBER SHOP SCREEN -->
+  <div id="shop-screen" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-[#090b12]/90 backdrop-blur-md border-b border-white/10">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/30 to-purple-500/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
+            <i data-lucide="ghost" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-sm sm:text-base">MrGhostDev</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">MEMBER</span>
+            </div>
+            <p id="member-welcome" class="text-[11px] text-gray-400">Xin chào</p>
+          </div>
+        </div>
+
+        <button id="logout-btn" type="button"
+          class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Đăng xuất
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+      <section class="cyber-card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-56 h-56 bg-purple-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative">
+          <div class="space-y-2 max-w-xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Không cần vượt link quảng cáo
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Kho Key Script Miễn Phí</h2>
+            <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+              Mỗi key phát ra đều đảm bảo còn ít nhất <strong class="text-gray-200">12 giờ</strong> sử dụng.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-3 shrink-0">
+            <div class="px-4 py-2.5 rounded-xl bg-[#090b12] border border-white/10 text-center">
+              <div class="text-[11px] text-gray-400">Key sẵn sàng trong kho</div>
+              <div id="shop-available-count" class="text-2xl font-extrabold text-emerald-400 font-mono">0</div>
+            </div>
+            <button id="claim-key-btn" type="button"
+              class="glow-btn px-6 py-3 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              Nhận Key Ngay
+            </button>
+          </div>
+        </div>
+
+        <div id="claimed-result-box" class="hidden mt-6 pt-5 border-t border-white/10">
+          <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-emerald-300 font-medium mb-1">Key của bạn:</div>
+              <div id="claimed-key-text" class="font-mono text-base sm:text-lg font-bold text-white break-all"></div>
+              <div id="claimed-key-info" class="text-xs text-gray-300 mt-1"></div>
+            </div>
+            <button id="copy-claimed-btn" type="button"
+              class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shrink-0">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              Copy Key
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="cyber-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-indigo-400"></i>
+            Key bạn đã nhận
+          </h3>
+          <span id="cooldown-badge" class="text-xs text-gray-400">Sẵn sàng</span>
+        </div>
+        <div id="my-keys-list" class="divide-y divide-white/5 text-xs sm:text-sm"></div>
+      </section>
+
+      <!-- COMMUNITY COMMENTS -->
+      <section class="cyber-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="message-square" class="w-4 h-4 text-purple-400"></i>
+              Bình luận &amp; Chat cộng đồng
+            </h3>
+            <p class="text-xs text-gray-400">Hỏi đáp script, báo lỗi key hoặc giao lưu cùng thành viên khác.</p>
+          </div>
+          <span id="comment-count" class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-gray-300">0 bình luận</span>
+        </div>
+
+        <form id="comment-form" class="flex flex-col sm:flex-row gap-2.5">
+          <input id="comment-input" type="text" maxlength="300" placeholder="Nhập bình luận của bạn..."
+            class="cyber-input flex-1 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500" />
+          <button type="submit" class="glow-btn px-5 py-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2 shrink-0">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Gửi
+          </button>
+        </form>
+
+        <div id="comments-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentUser = null;
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const cls = {
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+        info: 'bg-[#171a26]/95 border-indigo-500/40 text-gray-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm shadow-xl ${cls[type] || cls.info}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3500);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Đã copy key!', 'success')).catch(() => fallbackCopy(text));
+      } else fallbackCopy(text);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Đã copy key!', 'success'); } catch (e) {}
+      ta.remove();
+    }
+
+    function fmtRemaining(iso) {
+      const ms = new Date(iso).getTime() - Date.now();
+      if (ms <= 0) return 'Đã hết hạn';
+      const s = Math.floor(ms / 1000);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return `${h}g ${m}p`;
+    }
+
+    async function loadShop() {
+      const res = await fetch('/api/shop/status');
+      if (res.status === 401) return;
+      const data = await res.json();
+      document.getElementById('shop-available-count').textContent = data.strict_mode ? 'Tạm khóa' : data.available_count;
+      const cdEl = document.getElementById('cooldown-badge');
+      cdEl.textContent = data.next_claim_at ? `Chờ lượt sau: ${fmtRemaining(data.next_claim_at)}` : 'Sẵn sàng nhận';
+
+      if (data.penalty_until) cdEl.textContent = `Bị khoá do đổi IP: ${fmtRemaining(data.penalty_until)}`;
+
+      const list = document.getElementById('my-keys-list');
+      list.innerHTML = data.my_keys.length === 0
+        ? '<div class="p-6 text-center text-gray-500">Bạn chưa nhận key nào.</div>'
+        : data.my_keys.map(k => `
+          <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-mono font-semibold text-white">${k.key_value}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">Script: ${k.script_name} &bull; Đã up: ${k.age_hours}h &bull; Còn lại: <span class="text-emerald-400 font-mono">${fmtRemaining(k.expires_at)}</span></div>
+            </div>
+            <button type="button" data-copy-val="${k.key_value}" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-200 flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+            </button>
+          </div>
+        `).join('');
+      lucide.createIcons();
+    }
+
+    async function loadComments() {
+      const res = await fetch('/api/comments');
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('comment-count').textContent = `${data.comments.length} bình luận`;
+      const list = document.getElementById('comments-list');
+      list.innerHTML = data.comments.map(c => `
+        <div class="rounded-xl bg-black/30 border border-white/10 p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-xs sm:text-sm text-white">${c.author.replace(/</g, '&lt;')}</span>
+              ${c.role === 'admin'
+                ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30 font-semibold">ADMIN</span>'
+                : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gray-300">MEMBER</span>'}
+            </div>
+            <button type="button" data-like-id="${c.id}" class="text-xs text-gray-400 hover:text-rose-400 flex items-center gap-1">
+              <i data-lucide="heart" class="w-3.5 h-3.5"></i> ${c.likes}
+            </button>
+          </div>
+          <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">${c.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function enterShop(user) {
+      currentUser = user;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('shop-screen').classList.remove('hidden');
+      document.getElementById('member-welcome').textContent = `Xin chào, ${user.username}`;
+      await loadShop();
+      await loadComments();
+    }
+
+    document.getElementById('auth-tab-login').addEventListener('click', () => {
+      document.getElementById('login-form').classList.remove('hidden');
+      document.getElementById('register-form').classList.add('hidden');
+      document.getElementById('auth-tab-login').className = 'py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+      document.getElementById('auth-tab-register').className = 'py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition';
+    });
+
+    document.getElementById('auth-tab-register').addEventListener('click', () => {
+      document.getElementById('register-form').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('auth-tab-register').className = 'py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+      document.getElementById('auth-tab-login').className = 'py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = document.getElementById('login-error');
+      err.classList.add('hidden');
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('login-username').value,
+          password: document.getElementById('login-pass').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        err.textContent = data.detail || 'Đăng nhập thất bại.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (data.redirect) {
+        window.location.href = data.redirect;
+        return;
+      }
+      await enterShop({ username: data.username, role: data.role });
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = document.getElementById('reg-error');
+      err.classList.add('hidden');
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('reg-username').value,
+          discord_tag: document.getElementById('reg-discord').value,
+          password: document.getElementById('reg-pass').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        err.textContent = data.detail || 'Đăng ký thất bại.';
+        err.classList.remove('hidden');
+        return;
+      }
+      await enterShop({ username: data.username, role: data.role });
+      showToast('Đăng ký thành công!', 'success');
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.reload();
+    });
+
+    document.getElementById('claim-key-btn').addEventListener('click', async () => {
+      const res = await fetch('/api/shop/claim', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || 'Không thể nhận key.', 'warning');
+        return;
+      }
+      document.getElementById('claimed-key-text').textContent = data.key_value;
+      document.getElementById('claimed-key-info').textContent = `Key đã up ${data.age_hours}h • còn ${data.left_hours}h là hết hạn • cooldown ${data.cooldown_hours}h`;
+      document.getElementById('claimed-result-box').classList.remove('hidden');
+      showToast('Nhận Key thành công!', 'success');
+      await loadShop();
+    });
+
+    document.getElementById('copy-claimed-btn').addEventListener('click', () => {
+      copyText(document.getElementById('claimed-key-text').textContent);
+    });
+
+    document.getElementById('my-keys-list').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-copy-val]');
+      if (btn) copyText(btn.dataset.copyVal);
+    });
+
+    document.getElementById('comment-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const inp = document.getElementById('comment-input');
+      const content = inp.value.trim();
+      if (!content) return;
+      const res = await fetch('/api/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      if (res.ok) {
+        inp.value = '';
+        await loadComments();
+      }
+    });
+
+    document.getElementById('comments-list').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-like-id]');
+      if (!btn) return;
+      await fetch(`/api/comments/${btn.dataset.likeId}/like`, { method: 'POST' });
+      await loadComments();
+    });
+
+    (async () => {
+      lucide.createIcons();
+      const oauthError = new URLSearchParams(location.search).get('error');
+      if (oauthError) { showToast(oauthError, 'warning'); history.replaceState(null, '', '/'); }
+      const res = await fetch('/api/auth/me');
+      const me = await res.json();
+      if (me.authenticated) {
+        if (me.role === 'admin') window.location.href = '/admin';
+        else await enterShop(me);
+      }
+    })();
+  </script>
+</body>
+</html>

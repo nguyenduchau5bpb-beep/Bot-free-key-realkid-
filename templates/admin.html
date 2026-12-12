@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MrGhostDev — Admin Console</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #07080d;
+      color: #e5e7eb;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 36%),
+        linear-gradient(to bottom, #07080d, #0b0d14);
+    }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .cyber-card {
+      background: rgba(17, 20, 30, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cyber-input {
+      background: rgba(9, 11, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .cyber-input:focus { outline: none; border-color: #818cf8; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #ffffff;
+    }
+    .glow-btn { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <header class="sticky top-0 z-30 bg-[#090b12]/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/30 to-purple-500/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
+          <i data-lucide="ghost" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-white text-sm sm:text-base">MrGhostDev</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30 font-semibold">ADMIN</span>
+            <span id="bot-mode-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">Bình thường</span>
+          </div>
+          <p class="text-[11px] text-gray-400">Quản trị Kho Key, Chống Clone &amp; Giám sát Render</p>
+        </div>
+      </div>
+
+      <button id="logout-btn" type="button"
+        class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-medium flex items-center gap-1.5">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        Đăng xuất
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="cyber-card rounded-xl p-4">
+        <div class="text-xs text-gray-400 mb-1">Sẵn sàng phát (≥ 12h)</div>
+        <div id="kpi-available" class="text-2xl font-bold text-emerald-400">0</div>
+      </div>
+      <div class="cyber-card rounded-xl p-4">
+        <div class="text-xs text-gray-400 mb-1">Sắp chạm 12h (12–15h)</div>
+        <div id="kpi-warning" class="text-2xl font-bold text-amber-400">0</div>
+      </div>
+      <div class="cyber-card rounded-xl p-4">
+        <div class="text-xs text-gray-400 mb-1">Đã phát</div>
+        <div id="kpi-claimed" class="text-2xl font-bold text-white">0</div>
+      </div>
+      <div class="cyber-card rounded-xl p-4">
+        <div class="text-xs text-gray-400 mb-1">Đã hủy (&lt; 12h)</div>
+        <div id="kpi-discarded" class="text-2xl font-bold text-rose-400">0</div>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+      <button type="button" data-tab="vault" class="tab-btn active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-gray-300 hover:bg-white/5">
+        <i data-lucide="clock" class="w-4 h-4"></i> Kho &amp; Đếm ngược
+      </button>
+      <button type="button" data-tab="upload" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-gray-300 hover:bg-white/5">
+        <i data-lucide="upload" class="w-4 h-4"></i> Nạp Key (36h)
+      </button>
+      <button type="button" data-tab="security" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-gray-300 hover:bg-white/5">
+        <i data-lucide="user-x" class="w-4 h-4"></i> Blacklist &amp; Nhật ký
+      </button>
+      <button type="button" data-tab="settings" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-gray-300 hover:bg-white/5">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Cài đặt Bot
+      </button>
+      <button type="button" data-tab="monitor" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-gray-300 hover:bg-white/5">
+        <i data-lucide="activity" class="w-4 h-4"></i> Log Render &amp; RAM
+      </button>
+    </nav>
+
+    <!-- TAB 1: VAULT -->
+    <section id="tab-vault" class="tab-panel space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-1.5" id="status-filters">
+          <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">Tất cả</button>
+          <button type="button" data-filter="available" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-gray-400 border border-white/10">Có sẵn</button>
+          <button type="button" data-filter="claimed" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-gray-400 border border-white/10">Đã phát</button>
+          <button type="button" data-filter="discarded" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-gray-400 border border-white/10">Hủy (&lt;12h)</button>
+        </div>
+        <input id="search-key-input" type="text" placeholder="Tìm key hoặc người nhận..."
+          class="cyber-input rounded-lg px-3 py-1.5 text-xs text-white w-full sm:w-64" />
+      </div>
+
+      <div class="cyber-card rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 bg-black/30 text-[11px] uppercase text-gray-400">
+                <th class="py-3 px-4">ID</th>
+                <th class="py-3 px-4">Mã Key</th>
+                <th class="py-3 px-4">Trạng thái</th>
+                <th class="py-3 px-4 min-w-[180px]">Đếm ngược 36h / 12h</th>
+                <th class="py-3 px-4">Người nhận</th>
+                <th class="py-3 px-4 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="keys-tbody" class="divide-y divide-white/5 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: UPLOAD -->
+    <section id="tab-upload" class="tab-panel hidden">
+      <div class="cyber-card rounded-xl p-5 max-w-2xl space-y-4">
+        <h2 class="text-base font-semibold text-white">Nạp Key Hàng Loạt</h2>
+        <form id="upload-form" class="space-y-4">
+          <textarea id="bulk-keys-input" rows="7" placeholder="Dán danh sách key, mỗi dòng 1 key..."
+            class="cyber-input w-full rounded-xl p-3 text-xs sm:text-sm font-mono text-white"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-gray-300 mb-1">Thời hạn sống (giờ)</label>
+              <input id="ttl-hours-input" type="number" step="0.5" value="36" class="cyber-input w-full rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-300 mb-1">Tên Script</label>
+              <input id="script-name-input" type="text" value="default" class="cyber-input w-full rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+            <input id="notify-discord-chk" type="checkbox" checked class="rounded border-gray-600 bg-black" />
+            <span>Báo lên kênh Discord khi nạp xong</span>
+          </label>
+          <button type="submit" class="glow-btn px-5 py-2.5 rounded-xl text-white text-sm font-semibold">Nạp vào kho</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: BLACKLIST & LOGS -->
+    <section id="tab-security" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 cyber-card rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-white/10 text-sm font-semibold text-white">Nhật ký nhận Key</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 bg-black/30 text-[11px] uppercase text-gray-400">
+                <th class="py-2.5 px-4">Người nhận</th>
+                <th class="py-2.5 px-4">Nguồn</th>
+                <th class="py-2.5 px-4">User Key</th>
+                <th class="py-2.5 px-4 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody" class="divide-y divide-white/5 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="cyber-card rounded-xl p-4 space-y-4 h-fit">
+        <h2 class="text-sm font-semibold text-white">Blacklist</h2>
+        <form id="blacklist-form" class="space-y-2.5">
+          <input id="ban-userid-input" type="text" placeholder="Discord ID hoặc web:username" class="cyber-input w-full rounded-lg px-3 py-2 text-xs text-white" />
+          <input id="ban-reason-input" type="text" placeholder="Lý do" class="cyber-input w-full rounded-lg px-3 py-2 text-xs text-white" />
+          <button type="submit" class="w-full rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium py-2">Thêm Blacklist</button>
+        </form>
+        <div id="blacklist-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="tab-panel hidden">
+      <div class="cyber-card rounded-xl p-5 max-w-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <h2 class="text-base font-semibold text-white">Cấu hình Bot (Mức ổn định, nhẹ)</h2>
+          <label class="flex items-center gap-2 text-xs text-rose-300 cursor-pointer">
+            <input id="setting-strict-mode" type="checkbox" class="rounded border-gray-600" />
+            <span>Strict Mode (Khóa phát tạm)</span>
+          </label>
+        </div>
+        <form id="settings-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-gray-300 mb-1">Tuổi nick tối thiểu (ngày)</label>
+            <input id="setting-min-age" type="number" min="0" class="cyber-input w-full rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-300 mb-1">Ngày ở trong Server</label>
+            <input id="setting-min-server" type="number" min="0" class="cyber-input w-full rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-300 mb-1">Cooldown mỗi người (giờ)</label>
+            <input id="setting-cooldown" type="number" min="1" class="cyber-input w-full rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-300 mb-1">ID Role yêu cầu (để trống nếu không cần)</label>
+            <input id="setting-role-id" type="text" class="cyber-input w-full rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="glow-btn px-5 py-2.5 rounded-xl text-white text-sm font-semibold">Lưu cấu hình</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 5: RENDER MONITOR & LIVE LOGS -->
+    <section id="tab-monitor" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="cyber-card rounded-xl p-4">
+          <div class="text-xs text-gray-400">RAM App (Giới hạn 512MB)</div>
+          <div id="mon-ram" class="text-xl font-bold text-indigo-300 font-mono mt-1">—</div>
+        </div>
+        <div class="cyber-card rounded-xl p-4">
+          <div class="text-xs text-gray-400">CPU &amp; Uptime</div>
+          <div id="mon-uptime" class="text-xl font-bold text-white font-mono mt-1">—</div>
+        </div>
+        <div class="cyber-card rounded-xl p-4">
+          <div class="text-xs text-gray-400">Discord Bot</div>
+          <div id="mon-bot" class="text-sm font-semibold text-emerald-400 mt-1.5">—</div>
+        </div>
+        <div class="cyber-card rounded-xl p-4">
+          <div class="text-xs text-gray-400">Neon PostgreSQL</div>
+          <div id="mon-db" class="text-sm font-semibold text-emerald-400 mt-1.5">—</div>
+        </div>
+      </div>
+
+      <div class="cyber-card rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+          <span class="text-sm font-semibold text-white">Live Console Logs (Render)</span>
+          <div class="flex gap-2">
+            <button type="button" id="refresh-logs-btn" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-gray-200">Làm mới</button>
+            <button type="button" id="clear-logs-btn" class="px-3 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300">Xóa Log</button>
+          </div>
+        </div>
+        <div id="live-logs-box" class="bg-black/60 p-4 font-mono text-[11px] sm:text-xs space-y-1 max-h-96 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN COMMENTS MODERATION -->
+    <section class="cyber-card rounded-2xl p-5 space-y-4">
+      <h3 class="text-sm font-bold text-white">Bình luận cộng đồng (Admin có thể trả lời hoặc xóa)</h3>
+      <form id="comment-form" class="flex gap-2">
+        <input id="comment-input" type="text" maxlength="300" placeholder="Nhắn tin với tư cách ADMIN..."
+          class="cyber-input flex-1 rounded-xl px-4 py-2 text-sm text-white" />
+        <button type="submit" class="glow-btn px-4 py-2 rounded-xl text-white text-xs font-semibold">Gửi</button>
+      </form>
+      <div id="comments-list" class="space-y-2.5 max-h-72 overflow-y-auto"></div>
+    </section>
+  </main>
+
+  <script>
+    let cachedOverview = null;
+    let currentFilter = 'all';
+    let searchQuery = '';
+    const revealedKeys = new Set();
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const cls = {
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+        info: 'bg-[#171a26]/95 border-indigo-500/40 text-gray-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs shadow-xl ${cls[type] || cls.info}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3200);
+    }
+
+    function fmtCountdown(iso) {
+      const ms = Math.max(0, new Date(iso).getTime() - Date.now());
+      const s = Math.floor(ms / 1000);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return { ms, remH: ms / 3600000, text: `${String(h).padStart(2, '0')}g ${String(m).padStart(2, '0')}p ${String(sec).padStart(2, '0')}s` };
+    }
+
+    function renderKeys() {
+      if (!cachedOverview) return;
+      const tbody = document.getElementById('keys-tbody');
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = cachedOverview.keys.filter(k => {
+        if (currentFilter !== 'all' && k.status !== currentFilter) return false;
+        if (q && !k.key_value.toLowerCase().includes(q) && !(k.claimed_by || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-gray-500">Trống.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(k => {
+        const cd = fmtCountdown(k.expires_at);
+        const pct = Math.min(100, Math.max(0, (cd.remH / 36) * 100));
+        const barColor = cd.remH < 12 ? 'bg-rose-500' : (cd.remH < 24 ? 'bg-amber-500' : 'bg-emerald-500');
+        const showVal = revealedKeys.has(k.id) ? k.key_value : (k.key_value.length > 10 ? k.key_value.slice(0, 7) + '••••' + k.key_value.slice(-4) : k.key_value);
+        return `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-3 px-4 font-mono text-gray-400">#${k.id}</td>
+            <td class="py-3 px-4 font-mono text-white">
+              <div class="flex items-center gap-2">
+                <span>${esc(showVal)}</span>
+                <button type="button" data-act="reveal" data-id="${k.id}" class="text-gray-400 hover:text-white"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-xs">${k.status}</td>
+            <td class="py-3 px-4">
+              <div class="flex justify-between text-[11px] mb-1"><span class="font-mono">${cd.text}</span><span>${cd.remH >= 12 ? '≥12h' : '<12h'}</span></div>
+              <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden"><div class="h-full ${barColor}" style="width:${pct}%"></div></div>
+            </td>
+            <td class="py-3 px-4 text-xs font-mono">${esc(k.claimed_by || '—')}</td>
+            <td class="py-3 px-4 text-right">
+              ${k.status === 'available'
+                ? `<button type="button" data-act="revoke" data-id="${k.id}" class="px-2 py-1 rounded bg-rose-500/15 text-rose-300 text-xs">Thu hồi</button>`
+                : `<button type="button" data-act="del" data-id="${k.id}" class="px-2 py-1 rounded bg-white/5 text-gray-400 text-xs">Xóa</button>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    async function loadOverview() {
+      const res = await fetch('/api/admin/overview');
+      if (res.status === 403 || res.status === 401) { window.location.href = '/'; return; }
+      cachedOverview = await res.json();
+      document.getElementById('kpi-available').textContent = cachedOverview.kpi.available;
+      document.getElementById('kpi-warning').textContent = cachedOverview.kpi.warning;
+      document.getElementById('kpi-claimed').textContent = cachedOverview.kpi.claimed;
+      document.getElementById('kpi-discarded').textContent = cachedOverview.kpi.discarded;
+
+      const s = cachedOverview.settings;
+      document.getElementById('setting-min-age').value = s.min_account_age_days;
+      document.getElementById('setting-min-server').value = s.min_server_days;
+      document.getElementById('setting-cooldown').value = s.cooldown_hours;
+      document.getElementById('setting-role-id').value = s.required_role_id;
+      document.getElementById('setting-strict-mode').checked = s.strict_mode;
+
+      const badge = document.getElementById('bot-mode-badge');
+      badge.textContent = s.strict_mode ? 'Strict Mode (Khóa)' : 'Bình thường';
+      badge.className = s.strict_mode
+        ? 'text-[11px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 font-medium'
+        : 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium';
+
+      renderKeys();
+
+      document.getElementById('logs-tbody').innerHTML = cachedOverview.logs.map(l => `
+        <tr>
+          <td class="py-2.5 px-4 text-white">${esc(l.username)}</td>
+          <td class="py-2.5 px-4 text-gray-400">${esc(l.source)}</td>
+          <td class="py-2.5 px-4 font-mono text-gray-400">${esc(l.user_key)}</td>
+          <td class="py-2.5 px-4 text-right">
+            <button type="button" data-ban="${esc(l.user_key)}" class="px-2 py-1 rounded bg-rose-500/15 text-rose-300 text-[11px]">Ban</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('blacklist-list').innerHTML = cachedOverview.blacklist.map(b => `
+        <div class="flex items-center justify-between bg-black/40 border border-white/10 rounded-lg p-2 text-xs">
+          <div class="truncate"><span class="font-mono text-white">${esc(b.user_key)}</span> <span class="text-gray-400">(${esc(b.reason)})</span></div>
+          <button type="button" data-unban="${esc(b.user_key)}" class="px-2 py-1 rounded bg-white/10 text-gray-300 text-[11px]">Gỡ</button>
+        </div>
+      `).join('');
+    }
+
+    async function loadMonitor() {
+      const res = await fetch('/api/admin/system');
+      if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById('mon-ram').textContent = `${d.system.process_ram_mb} MB (${d.system.ram_percent_of_512}%)`;
+      document.getElementById('mon-uptime').textContent = `${d.system.uptime} | CPU ${d.system.cpu_percent}%`;
+      document.getElementById('mon-bot').textContent = d.discord.ready ? `Online (${d.discord.ping_ms}ms) • ${d.discord.guilds} sv` : 'Chưa kết nối';
+      document.getElementById('mon-db').textContent = d.db.ok ? `Kết nối tốt (${d.db.ping_ms}ms)` : 'Lỗi DB';
+
+      document.getElementById('live-logs-box').innerHTML = d.logs.map(l => {
+        const col = l.level === 'ERROR' ? 'text-rose-400' : (l.level === 'WARNING' ? 'text-amber-300' : 'text-gray-300');
+        return `<div class="${col}"><span class="text-gray-500">[${l.time}]</span> <span class="text-indigo-400">[${l.level}]</span> ${l.message.replace(/</g, '&lt;')}</div>`;
+      }).join('');
+    }
+
+    async function loadComments() {
+      const res = await fetch('/api/comments');
+      if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById('comments-list').innerHTML = d.comments.map(c => `
+        <div class="rounded-xl bg-black/30 border border-white/10 p-3 flex items-start justify-between gap-3 text-xs">
+          <div>
+            <span class="font-semibold text-white">${esc(c.author)}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300 ml-1">${c.role.toUpperCase()}</span>
+            <p class="text-gray-300 mt-1">${c.content.replace(/</g, '&lt;')}</p>
+          </div>
+          <button type="button" data-del-comment="${c.id}" class="text-rose-400 hover:underline shrink-0">Xóa</button>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        if (btn.dataset.tab === 'monitor') loadMonitor();
+      });
+    });
+
+    document.getElementById('status-filters').addEventListener('click', e => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      renderKeys();
+    });
+
+    document.getElementById('search-key-input').addEventListener('input', e => { searchQuery = e.target.value; renderKeys(); });
+
+    document.getElementById('keys-tbody').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      if (btn.dataset.act === 'reveal') {
+        if (revealedKeys.has(id)) revealedKeys.delete(id); else revealedKeys.add(id);
+        renderKeys();
+      } else if (btn.dataset.act === 'revoke') {
+        await fetch(`/api/admin/keys/${id}/revoke`, { method: 'POST' });
+        await loadOverview();
+      } else if (btn.dataset.act === 'del') {
+        await fetch(`/api/admin/keys/${id}`, { method: 'DELETE' });
+        await loadOverview();
+      }
+    });
+
+    document.getElementById('upload-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/keys/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keys_text: document.getElementById('bulk-keys-input').value,
+          ttl_hours: parseFloat(document.getElementById('ttl-hours-input').value) || 36,
+          script_name: document.getElementById('script-name-input').value,
+          notify_discord: document.getElementById('notify-discord-chk').checked
+        })
+      });
+      const d = await res.json();
+      if (res.ok) {
+        document.getElementById('bulk-keys-input').value = '';
+        showToast(`Đã nạp ${d.added} key, bỏ qua ${d.skipped} trùng.`, 'success');
+        await loadOverview();
+      } else showToast(d.detail || 'Lỗi nạp key', 'error');
+    });
+
+    document.getElementById('logs-tbody').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-ban]');
+      if (!btn) return;
+      await fetch('/api/admin/blacklist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_key: btn.dataset.ban, reason: 'Chặn từ nhật ký' })
+      });
+      await loadOverview();
+    });
+
+    document.getElementById('blacklist-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      await fetch('/api/admin/blacklist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_key: document.getElementById('ban-userid-input').value,
+          reason: document.getElementById('ban-reason-input').value
+        })
+      });
+      document.getElementById('ban-userid-input').value = '';
+      document.getElementById('ban-reason-input').value = '';
+      await loadOverview();
+    });
+
+    document.getElementById('blacklist-list').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-unban]');
+      if (!btn) return;
+      await fetch(`/api/admin/blacklist/${encodeURIComponent(btn.dataset.unban)}`, { method: 'DELETE' });
+      await loadOverview();
+    });
+
+    document.getElementById('settings-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          min_account_age_days: Number(document.getElementById('setting-min-age').value),
+          min_server_days: Number(document.getElementById('setting-min-server').value),
+          cooldown_hours: Number(document.getElementById('setting-cooldown').value),
+          required_role_id: document.getElementById('setting-role-id').value,
+          strict_mode: document.getElementById('setting-strict-mode').checked
+        })
+      });
+      showToast('Đã lưu cấu hình!', 'success');
+      await loadOverview();
+    });
+
+    document.getElementById('refresh-logs-btn').addEventListener('click', loadMonitor);
+    document.getElementById('clear-logs-btn').addEventListener('click', async () => {
+      await fetch('/api/admin/system/clear-logs', { method: 'POST' });
+      await loadMonitor();
+    });
+
+    document.getElementById('comment-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const inp = document.getElementById('comment-input');
+      if (!inp.value.trim()) return;
+      await fetch('/api/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: inp.value.trim() })
+      });
+      inp.value = '';
+      await loadComments();
+    });
+
+    document.getElementById('comments-list').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-del-comment]');
+      if (!btn) return;
+      await fetch(`/api/admin/comments/${btn.dataset.delComment}`, { method: 'DELETE' });
+      await loadComments();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    setInterval(renderKeys, 1000);
+    setInterval(() => {
+      if (!document.getElementById('tab-monitor').classList.contains('hidden')) loadMonitor();
+    }, 5000);
+
+    loadOverview();
+    loadComments();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
